@@ -1,6 +1,6 @@
 # PIPSVILLIAN TERMINAL
 
-**Gold & FX intelligence terminal — clean-room v0.1.0**
+**Gold & FX intelligence terminal — release candidate v0.2.0**
 
 A mobile-first, dark professional market workspace with a provider-neutral FastAPI backend. It is designed to grow into a full market-intelligence product without inventing market prices or pretending that free APIs are institutional feeds.
 
@@ -17,7 +17,7 @@ A mobile-first, dark professional market workspace with a provider-neutral FastA
 - Deterministic API status and freshness metadata.
 - No live trading or broker order execution.
 - No mock prices, fake candles, invented news or synthetic performance claims.
-- Basic API tests and a Dockerfile.
+- Automated CI validates Python tests, compile checks, JavaScript syntax and Docker image builds.
 
 ## Run locally
 
