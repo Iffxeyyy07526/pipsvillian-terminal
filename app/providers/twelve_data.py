@@ -36,7 +36,7 @@ class TwelveDataProvider(BaseProvider):
         def number(key):
             try: return float(payload[key]) if payload.get(key) not in (None,"") else None
             except (TypeError,ValueError): return None
-        return {"symbol":symbol.upper(),"provider_symbol":mapped,"price":price,"bid":number("bid"),"ask":number("ask"),"timestamp":timestamp,"age_seconds":round(age,2) if age is not None else None,"provider_status":status,"meta":{"exchange":payload.get("exchange"),"currency_base":payload.get("currency_base"),"currency_quote":payload.get("currency_quote")}}
+        return {"symbol":symbol.upper(),"provider_symbol":mapped,"price":price if status == "live" else None,"bid":number("bid") if status == "live" else None,"ask":number("ask") if status == "live" else None,"timestamp":timestamp,"age_seconds":round(age,2) if age is not None else None,"provider_status":status,"meta":{"exchange":payload.get("exchange"),"currency_base":payload.get("currency_base"),"currency_quote":payload.get("currency_quote")}}
 
     async def candles(self,symbol:str,interval:str,outputsize:int=200):
         if not self.configured():
