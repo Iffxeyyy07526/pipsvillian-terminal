@@ -67,6 +67,44 @@ $("#fred-form")?.addEventListener("submit",async e=>{
 });
 loadProviders();
 
+$("#calendar-form")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const out=$("#calendar-result"), params=new URLSearchParams();
+  const start=$("#calendar-start").value, end=$("#calendar-end").value;
+  if(start)params.set("realtime_start",start);if(end)params.set("realtime_end",end);
+  out.textContent="Requesting official release-date reference…";
+  try{
+    const res=await fetch(`/api/v1/calendar/fred/releases?${params.toString()}`,{headers:{Accept:"application/json"}}), body=await res.json();
+    if(!res.ok)throw new Error(body.detail||`HTTP ${res.status}`);
+    const rows=body.data.release_dates||[];
+    out.textContent=rows.length?rows.map(x=>`${x.date||"Date unavailable"}  ·  ${x.release_name||"Unnamed release"}`).join("\\n"):`No release dates returned.\\n\\n${body.note||""}`;
+    out.textContent+=`\\n\\nSource: ${body.source_url}\\nRetrieved: ${body.retrieved_at}\\nNote: ${body.note||""}`;
+  }catch(err){out.textContent=`Calendar unavailable: ${err.message}\\n\\nConfigure FRED_API_KEY on the server. No release dates have been invented.`;}
+});
+
+$("#position-form")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget, out=$("#position-result"), values=Object.fromEntries(new FormData(form).entries());
+  for(const key of ["account_equity","risk_percent","entry_price","stop_price","contract_size","quote_to_account_rate","estimated_cost_per_unit"]) values[key]=Number(values[key]);
+  values.target_price=values.target_price?Number(values.target_price):null;
+  out.textContent="Calculating position size…";
+  try{
+    const res=await fetch("/api/v1/quant/position-size",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(values)});
+    const body=await res.json();
+    if(!res.ok)throw new Error(body.detail?.[0]?.msg||body.detail||`HTTP ${res.status}`);
+    const d=body.data;
+    out.textContent=[
+      `Risk budget: ${d.account_currency_risk_budget.toLocaleString(undefined,{maximumFractionDigits:2})}`,
+      `Position: ${d.units.toLocaleString(undefined,{maximumFractionDigits:4})} units · ${d.lots.toLocaleString(undefined,{maximumFractionDigits:6})} lots`,
+      `Estimated total risk: ${d.total_estimated_risk_account_currency.toLocaleString(undefined,{maximumFractionDigits:2})}`,
+      `Notional: ${d.notional_account_currency.toLocaleString(undefined,{maximumFractionDigits:2})}`,
+      `Reward / risk: ${d.reward_to_risk===null?"Not supplied":`${d.reward_to_risk}:1`}`,
+      "",`Assumptions: ${JSON.stringify(d.assumptions,null,2)}`,
+      "", "Research calculator only. Verify broker contract size, currency conversion, commissions, slippage, margin and stop execution before trading."
+    ].join("\\n");
+  }catch(err){out.textContent=`Unable to calculate: ${err.message}`;}
+});
+
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }

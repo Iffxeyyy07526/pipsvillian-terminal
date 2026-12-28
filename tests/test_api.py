@@ -46,3 +46,72 @@ def test_service_worker_is_scoped_to_app():
     assert r.status_code == 200
     assert r.headers['service-worker-allowed'] == '/'
     assert 'pipsvillian-shell' in r.text
+
+
+def test_position_size_calculation_is_explicit_and_cost_aware():
+    r = client.post('/api/v1/quant/position-size', json={'account_equity':10000,'risk_percent':1,'entry_price':3000,'stop_price':2990,'target_price':3030,'contract_size':100,'quote_to_account_rate':1,'estimated_cost_per_unit':0.1})
+    assert r.status_code == 200
+    data = r.json()['data']
+    assert data['account_currency_risk_budget'] == 100
+    assert data['units'] == 9.9009901
+    assert data['lots'] == 0.0990099
+    assert data['total_estimated_risk_account_currency'] == 100
+    assert data['reward_to_risk'] == 2.970297
+
+def test_position_size_rejects_equal_entry_and_stop():
+    r = client.post('/api/v1/quant/position-size', json={'account_equity':10000,'risk_percent':1,'entry_price':3000,'stop_price':3000,'contract_size':100})
+    assert r.status_code == 422
+
+def test_position_size_rejects_target_on_wrong_side():
+    r = client.post('/api/v1/quant/position-size', json={'account_equity':10000,'risk_percent':1,'entry_price':3000,'stop_price':2990,'target_price':2980,'contract_size':100})
+    assert r.status_code == 422
+
+def test_calendar_requires_fred_key(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "fred_api_key", None)
+    assert client.get('/api/v1/calendar/fred/releases').status_code == 503
+
+def test_twelve_data_public_display_is_disabled_without_licence(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
+    monkeypatch.setattr(settings, "twelve_data_public_display_license", False)
+    r = client.get('/api/v1/markets/quote/XAUUSD')
+    assert r.status_code == 200 and r.json()['status'] == 'unavailable'
+    assert r.json()['data']['price'] is None
+
+def test_twelve_data_quote_adapter_normalizes_live_quote(monkeypatch):
+    from datetime import datetime, timezone
+    from app.core.config import settings
+    from app.providers.twelve_data import TwelveDataProvider
+    monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
+    monkeypatch.setattr(settings, "twelve_data_public_display_license", True)
+    monkeypatch.setattr(settings, "twelve_data_stale_seconds", 120)
+    async def fake_request(self, path="", *, params=None, headers=None, method="GET", json_body=None):
+        return {"symbol":"XAU/USD","close":"3012.45","bid":"3012.40","ask":"3012.50","timestamp":int(datetime.now(timezone.utc).timestamp())}
+    monkeypatch.setattr(TwelveDataProvider, "request_json", fake_request)
+    r = client.get('/api/v1/markets/quote/XAUUSD')
+    assert r.status_code == 200
+    body = r.json()
+    assert body['provider'] == 'twelve_data' and body['status'] == 'live'
+    assert body['data']['price'] == 3012.45 and body['data']['bid'] == 3012.4 and body['data']['ask'] == 3012.5
+
+def test_twelve_data_candles_validate_interval(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
+    monkeypatch.setattr(settings, "twelve_data_public_display_license", True)
+    assert client.get('/api/v1/markets/candles/XAUUSD?interval=7min').status_code == 422
+
+
+def test_twelve_data_stale_quote_suppresses_price(monkeypatch):
+    from app.core.config import settings
+    from app.providers.twelve_data import TwelveDataProvider
+    monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
+    monkeypatch.setattr(settings, "twelve_data_public_display_license", True)
+    monkeypatch.setattr(settings, "twelve_data_stale_seconds", 30)
+    async def fake_request(self, path="", *, params=None, headers=None, method="GET", json_body=None):
+        return {"symbol":"XAU/USD","close":"3012.45","bid":"3012.40","ask":"3012.50","timestamp":1}
+    monkeypatch.setattr(TwelveDataProvider, "request_json", fake_request)
+    body = client.get('/api/v1/markets/quote/XAUUSD').json()
+    assert body['status'] == 'stale'
+    assert body['data']['price'] is None
+    assert body['data']['bid'] is None and body['data']['ask'] is None

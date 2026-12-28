@@ -10,6 +10,9 @@ A mobile-first, dark professional market workspace with a provider-neutral FastA
 - Interactive navigation, instrument selector, chart range controls, watchlist and settings.
 - Server-side provider adapters: FRED, ECB Data Portal, US Treasury Fiscal Data, EIA, BLS and SEC EDGAR.
 - Provider registry with integration state, credential requirements and limitations.
+- Twelve Data REST quote and historical-candle adapter, gated by a server-side API key and explicit public-display licence confirmation.
+- Risk-based position sizing API and UI with explicit contract size, quote-currency conversion and estimated per-unit costs.
+- FRED macro release-date reference endpoint (not a newswire and not an exact release-time guarantee).
 - Market quote interface that intentionally returns `unavailable` until a lawful provider is configured.
 - Deterministic API status and freshness metadata.
 - No live trading or broker order execution.
@@ -51,6 +54,9 @@ Set keys in `.env` on the server only:
 - `EIA_API_KEY`
 - `BLS_API_KEY` (optional; usage limits differ)
 - `SEC_USER_AGENT` (meaningful app name and real contact)
+- `TWELVE_DATA_API_KEY` (server-side only)
+- `TWELVE_DATA_PUBLIC_DISPLAY_LICENSE=true` only after the correct public-display / redistribution licence is in place
+- `TWELVE_DATA_STALE_SECONDS` (default 120; minimum effective threshold 30 seconds)
 
 Never expose secrets in browser code or commit `.env`.
 
@@ -66,6 +72,9 @@ Public accessibility does not imply unlimited access or redistribution rights. B
 - `GET /api/v1/providers`
 - `GET /api/v1/markets/instruments`
 - `GET /api/v1/markets/quote/{symbol}`
+- `GET /api/v1/markets/candles/{symbol}?interval=5min&outputsize=200`
+- `GET /api/v1/calendar/fred/releases`
+- `POST /api/v1/quant/position-size`
 - `GET /api/v1/macro/fred/{series_id}`
 - `GET /api/v1/macro/ecb/{flow}/{key}`
 - `GET /api/v1/macro/treasury/{dataset}`
@@ -75,4 +84,4 @@ Public accessibility does not imply unlimited access or redistribution rights. B
 
 ## Important limitations
 
-This is a runnable foundation and UI, not a finished institutional terminal. XAUUSD/FX quote streaming, exchange-grade historical candles, licensed news, CFTC COT ingestion, authentication, persistent watchlists, alert delivery, Android packaging and deployment are clearly identified as subsequent engineering work. Live order execution is out of scope.
+This is a runnable foundation and UI, not a finished institutional terminal. Authenticated user accounts, persistent watchlists and alerts, CFTC COT ingestion, licensed news, continuous WebSocket quote streaming, Android packaging and deployment are still subsequent engineering work. Twelve Data public display remains disabled until the licence flag is deliberately enabled after contract confirmation. Live order execution is out of scope.
