@@ -115,3 +115,8 @@ def test_twelve_data_stale_quote_suppresses_price(monkeypatch):
     assert body['status'] == 'stale'
     assert body['data']['price'] is None
     assert body['data']['bid'] is None and body['data']['ask'] is None
+
+
+def test_health_reports_release_version():
+    r = client.get('/health')
+    assert r.json()['version'] == '0.2.0'
