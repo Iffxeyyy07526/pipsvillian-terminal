@@ -100,3 +100,18 @@ def test_twelve_data_candles_validate_interval(monkeypatch):
     monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
     monkeypatch.setattr(settings, "twelve_data_public_display_license", True)
     assert client.get('/api/v1/markets/candles/XAUUSD?interval=7min').status_code == 422
+
+
+def test_twelve_data_stale_quote_suppresses_price(monkeypatch):
+    from app.core.config import settings
+    from app.providers.twelve_data import TwelveDataProvider
+    monkeypatch.setattr(settings, "twelve_data_api_key", "test-key")
+    monkeypatch.setattr(settings, "twelve_data_public_display_license", True)
+    monkeypatch.setattr(settings, "twelve_data_stale_seconds", 30)
+    async def fake_request(self, path="", *, params=None, headers=None, method="GET", json_body=None):
+        return {"symbol":"XAU/USD","close":"3012.45","bid":"3012.40","ask":"3012.50","timestamp":1}
+    monkeypatch.setattr(TwelveDataProvider, "request_json", fake_request)
+    body = client.get('/api/v1/markets/quote/XAUUSD').json()
+    assert body['status'] == 'stale'
+    assert body['data']['price'] is None
+    assert body['data']['bid'] is None and body['data']['ask'] is None
