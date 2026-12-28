@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     eia_api_key: str | None = None
     bls_api_key: str | None = None
     sec_user_agent: str = "PIPSVILLIAN-Terminal contact@example.com"
+    twelve_data_api_key: str | None = None
+    twelve_data_public_display_license: bool = False
+    twelve_data_stale_seconds: int = 120
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()
