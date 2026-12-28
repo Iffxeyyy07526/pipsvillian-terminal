@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field, model_validator
 from app.core.config import settings
 from app.providers.base import ProviderError
 from app.providers.fred import FREDProvider
