@@ -159,3 +159,23 @@ def test_daily_reference_history_sorts_and_normalizes(monkeypatch):
 
 def test_reference_history_days_are_bounded():
     assert client.get("/api/v1/markets/reference-history/XAUUSD?days=900").status_code == 422
+
+
+def test_security_headers_are_present():
+    response = client.get("/health")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+
+
+def test_reference_data_mounts_have_real_dom_targets():
+    response = client.get("/")
+    html = response.text
+    assert 'id="market-cards"' in html
+    assert 'id="chart-area"' in html
+    assert 'id="instrument-table"' in html
+
+
+def test_market_data_script_is_cached_by_service_worker():
+    response = client.get("/sw.js")
+    assert "/assets/market-data.js" in response.text
