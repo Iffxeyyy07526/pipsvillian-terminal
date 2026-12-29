@@ -108,6 +108,7 @@
   },true);
   window.addEventListener("load",()=>{
     checkProvider();
+    $("#refresh-button")?.addEventListener("click",()=>{checkProvider();});
     window.setInterval(()=>liveFeedEnabled?refreshLiveQuotes():refreshReferenceQuotes(),15*60*1000);
   });
 })();
