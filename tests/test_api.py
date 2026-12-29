@@ -120,3 +120,42 @@ def test_twelve_data_stale_quote_suppresses_price(monkeypatch):
 def test_health_reports_release_version():
     r = client.get('/health')
     assert r.json()['version'] == '0.2.0'
+
+
+def test_daily_reference_quote_is_explicitly_non_tradable(monkeypatch):
+    from app.providers.frankfurter import FrankfurterProvider
+    async def fake_request(self, path="", *, params=None, headers=None, method="GET", json_body=None):
+        return {"date":"2026-12-28","base":"XAU","quote":"USD","rate":4321.25}
+    monkeypatch.setattr(FrankfurterProvider, "request_json", fake_request)
+    r = client.get("/api/v1/markets/reference/XAUUSD")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "reference"
+    assert body["data"]["price"] == 4321.25
+    assert body["data"]["rate_type"] == "daily_reference_mid"
+    assert body["data"]["is_tradable_quote"] is False
+    assert body["data"]["bid"] is None and body["data"]["ask"] is None
+
+
+def test_daily_reference_rejects_unknown_symbol():
+    assert client.get("/api/v1/markets/reference/UNKNOWN").status_code == 404
+
+
+def test_daily_reference_history_sorts_and_normalizes(monkeypatch):
+    from app.providers.frankfurter import FrankfurterProvider
+    async def fake_request(self, path="", *, params=None, headers=None, method="GET", json_body=None):
+        return [
+            {"date":"2026-12-27","base":"XAU","quote":"USD","rate":4300},
+            {"date":"2026-12-26","base":"XAU","quote":"USD","rate":4290},
+        ]
+    monkeypatch.setattr(FrankfurterProvider, "request_json", fake_request)
+    r = client.get("/api/v1/markets/reference-history/XAUUSD?days=30")
+    assert r.status_code == 200
+    assert r.json()["data"]["candles"] == [
+        {"date":"2026-12-26","close":4290.0},
+        {"date":"2026-12-27","close":4300.0},
+    ]
+
+
+def test_reference_history_days_are_bounded():
+    assert client.get("/api/v1/markets/reference-history/XAUUSD?days=900").status_code == 422
