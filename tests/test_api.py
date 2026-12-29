@@ -179,3 +179,10 @@ def test_reference_data_mounts_have_real_dom_targets():
 def test_market_data_script_is_cached_by_service_worker():
     response = client.get("/sw.js")
     assert "/assets/market-data.js" in response.text
+
+
+def test_frontend_static_assets_are_served():
+    for path in ["/assets/styles.css", "/assets/app.js", "/assets/market-data.js", "/assets/manifest.webmanifest", "/assets/icon.svg"]:
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert response.content
