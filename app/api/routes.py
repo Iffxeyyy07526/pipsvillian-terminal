@@ -10,6 +10,8 @@ from app.providers.eia import EIAProvider
 from app.providers.bls import BLSProvider
 from app.providers.sec import SECProvider
 from app.providers.twelve_data import TwelveDataProvider, SYMBOLS as TWELVE_SYMBOLS
+from app.providers.frankfurter import FrankfurterProvider, SYMBOLS as REFERENCE_SYMBOLS
+from datetime import date, timedelta
 
 router = APIRouter()
 
@@ -21,7 +23,8 @@ PROVIDERS = [
     {"id":"bls","name":"US Bureau of Labor Statistics","category":"Macro","auth":"Optional key","state":"ready","detail":"Labour, CPI and employment series."},
     {"id":"sec","name":"SEC EDGAR","category":"Filings","auth":"User-Agent","state":"ready","detail":"Company facts and filings; fair-access policy applies."},
     {"id":"cftc_cot","name":"CFTC Commitments of Traders","category":"Positioning","auth":"Public files","state":"planned","detail":"Weekly positioning ingestion not yet implemented."},
-    {"id":"gold_reference","name":"Gold reference pricing","category":"Metals","auth":"Provider dependent","state":"planned","detail":"Reference candidates require current terms and freshness verification."},
+    {"id":"frankfurter_reference","name":"Frankfurter reference rates","category":"Gold / FX reference","auth":"No API key","state":"ready","detail":"Daily reference mid-rates for XAU/USD and selected FX pairs; not live or executable quotes."},
+    {"id":"gold_reference","name":"Gold reference pricing","category":"Metals","auth":"No API key","state":"ready","detail":"Daily XAU/USD reference rate per troy ounce; not an intraday spot quote."},
     {"id":"twelve_data","name":"Twelve Data","category":"Gold / FX market data","auth":"API key + public display licence","state":"blocked","detail":"REST quote and candle adapter available; public display remains disabled until the correct licence is confirmed."},
     {"id":"xauusd_fx","name":"XAUUSD / FX quote stream","category":"Market data","auth":"Licensed provider","state":"blocked","detail":"No licensed real-time feed is currently enabled. No synthetic prices are shown."},
     {"id":"news","name":"Licensed news and calendar","category":"News","auth":"Provider dependent","state":"planned","detail":"No news is fabricated or republished without rights."},
@@ -52,6 +55,34 @@ async def instruments():
         {"symbol":"DXY","name":"US Dollar Index","class":"Index","quote_status":"unavailable"},
         {"symbol":"BTCUSD","name":"Bitcoin / US Dollar","class":"Crypto","quote_status":"unavailable"},
     ]}
+
+@router.get("/markets/reference/{symbol}")
+async def market_reference(symbol: str):
+    symbol = symbol.upper()
+    if symbol not in REFERENCE_SYMBOLS:
+        raise HTTPException(404, "No reference-rate series is available for this instrument")
+    try:
+        data = await FrankfurterProvider().latest(symbol)
+        return wrap("frankfurter_reference", "https://frankfurter.dev/", data, "reference",
+                    "Daily reference mid-rate, not a live broker quote. No bid/ask, execution price or intraday freshness is implied.")
+    except ProviderError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@router.get("/markets/reference-history/{symbol}")
+async def market_reference_history(symbol: str, days: int = Query(90, ge=2, le=730)):
+    symbol = symbol.upper()
+    if symbol not in REFERENCE_SYMBOLS:
+        raise HTTPException(404, "No reference-rate history is available for this instrument")
+    end_date = date.today()
+    start_date = end_date - timedelta(days=days)
+    try:
+        data = await FrankfurterProvider().history(symbol, start_date.isoformat(), end_date.isoformat())
+        return wrap("frankfurter_reference", "https://frankfurter.dev/", data, "reference_history",
+                    "Daily reference observations only. Weekends and holidays may have no new observation; this is not intraday market history.")
+    except ProviderError as exc:
+        raise HTTPException(502, str(exc))
+
 
 @router.get("/markets/quote/{symbol}")
 async def quote(symbol: str):
