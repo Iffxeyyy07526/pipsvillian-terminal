@@ -11,6 +11,7 @@ A mobile-first, dark professional market workspace with a provider-neutral FastA
 - Server-side provider adapters: FRED, ECB Data Portal, US Treasury Fiscal Data, EIA, BLS and SEC EDGAR.
 - Provider registry with integration state, credential requirements and limitations.
 - Twelve Data REST quote and historical-candle adapter, gated by a server-side API key and explicit public-display licence confirmation.
+- Frankfurter daily reference rates for XAU/USD and selected FX pairs, available without a key and explicitly labelled non-tradable reference data.
 - Risk-based position sizing API and UI with explicit contract size, quote-currency conversion and estimated per-unit costs.
 - FRED macro release-date reference endpoint (not a newswire and not an exact release-time guarantee).
 - Market quote interface that intentionally returns `unavailable` until a lawful provider is configured.
@@ -73,6 +74,8 @@ Public accessibility does not imply unlimited access or redistribution rights. B
 - `GET /api/v1/markets/instruments`
 - `GET /api/v1/markets/quote/{symbol}`
 - `GET /api/v1/markets/candles/{symbol}?interval=5min&outputsize=200`
+- `GET /api/v1/markets/reference/{symbol}`
+- `GET /api/v1/markets/reference-history/{symbol}?days=90`
 - `GET /api/v1/calendar/fred/releases`
 - `POST /api/v1/quant/position-size`
 - `GET /api/v1/macro/fred/{series_id}`
@@ -84,4 +87,4 @@ Public accessibility does not imply unlimited access or redistribution rights. B
 
 ## Important limitations
 
-This is a runnable foundation and UI, not a finished institutional terminal. Authenticated user accounts, persistent watchlists and alerts, CFTC COT ingestion, licensed news, continuous WebSocket quote streaming, Android packaging and deployment are still subsequent engineering work. Twelve Data public display remains disabled until the licence flag is deliberately enabled after contract confirmation. Live order execution is out of scope.
+This is a runnable reference-data terminal foundation, not a finished institutional terminal. Frankfurter reference rates are daily mid-rates, not real-time quotes, broker bid/ask prices or executable prices. Authenticated user accounts, persistent watchlists and alerts, CFTC COT ingestion, licensed news, continuous WebSocket quote streaming, Android packaging and deployment are still subsequent engineering work. Twelve Data public display remains disabled until the licence flag is deliberately enabled after contract confirmation. Live order execution is out of scope.
