@@ -47,3 +47,5 @@ jobs:
           python -c "import json; d=json.load(open('/tmp/health.json')); assert d['status']=='ok' and d['version']=='0.2.0'"
           curl --fail --silent http://127.0.0.1:8000/ | grep -q 'PIPSVILLIAN TERMINAL'
           curl --fail --silent http://127.0.0.1:8000/assets/market-data.js | grep -q 'DAILY REFERENCE DATA'
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 --max-time 20 http://127.0.0.1:8000/api/v1/markets/reference/XAUUSD >/tmp/reference.json
+          python -c "import json; d=json.load(open('/tmp/reference.json')); assert d['status']=='reference' and d['data']['price'] > 0 and d['data']['is_tradable_quote'] is False"
